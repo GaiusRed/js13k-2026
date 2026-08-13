@@ -10,6 +10,15 @@ export function drawToFour(game) {
   return game;
 }
 
+export function tickTags(game) {
+  for (const player of game.players) {
+    player.tags = player.tags
+      .map((tag) => ({ ...tag, rounds: tag.rounds - 1 }))
+      .filter((tag) => tag.rounds > 0);
+  }
+  return game;
+}
+
 export function createGame(seed, playerKinds) {
   if (playerKinds.length !== 4) throw new Error('A match needs four players');
   const random = createRandom(seed);
@@ -24,7 +33,8 @@ export function createGame(seed, playerKinds) {
       life: 8,
       hand: [],
       selected: null,
-      alive: true
+      alive: true,
+      tags: []
     })),
     phase: 'select',
     winners: [],
@@ -42,19 +52,33 @@ export function nextAliveLeft(game, playerId) {
 }
 
 function targetFor(game, playerId, target) {
-  if (target === 'left') return nextAliveLeft(game, playerId);
+  if (target === 'left') return [nextAliveLeft(game, playerId)].filter((id) => id !== null);
   if (target === 'right') {
     for (let offset = 1; offset < game.players.length; offset += 1) {
       const player = game.players[(playerId + offset) % game.players.length];
-      if (player.alive) return player.id;
+      if (player.alive) return [player.id];
     }
-    return null;
+    return [];
   }
-  if (target === 'across') {
-    const player = game.players[(playerId + 2) % game.players.length];
-    return player.alive ? player.id : nextAliveLeft(game, playerId);
+  if (target === 'all') return game.players.filter((player) => player.alive).map((player) => player.id);
+  return [playerId];
+}
+
+function effectText(effect) {
+  if (effect.type === 'heal') return `HEAL ${effect.amount}`;
+  if (effect.type === 'tag') return `${effect.tag.toUpperCase()} ${effect.rounds}`;
+  if (effect.type === 'damageIfTag') return `DEAL ${effect.amount} IF ${effect.tag.toUpperCase()}`;
+  return `DEAL ${effect.amount}`;
+}
+
+function applyEffect(game, effect, targetIds) {
+  for (const targetId of targetIds) {
+    const player = game.players[targetId];
+    if (effect.type === 'damage') player.life -= effect.amount;
+    if (effect.type === 'heal') player.life += effect.amount;
+    if (effect.type === 'tag') player.tags.push({ name: effect.tag, rounds: effect.rounds });
+    if (effect.type === 'damageIfTag' && player.tags.some((tag) => tag.name === effect.tag)) player.life -= effect.amount;
   }
-  return playerId;
 }
 
 function markDefeated(game) {
@@ -103,11 +127,19 @@ export function resolveRound(game, tieSeed) {
   game.phase = 'resolve';
 
   for (const item of order) {
-    const targetId = targetFor(game, item.ownerId, item.card.target);
-    game.events.push({ ownerId: item.ownerId, cardId: item.card.id, targetId });
-    if (typeof item.card.effect === 'function') item.card.effect(game, item.ownerId, targetId);
-    markDefeated(game);
-    if (finishWithSurvivor(game)) break;
+    for (const effect of item.card.effects) {
+      const targetIds = targetFor(game, item.ownerId, effect.target);
+      game.events.push({
+        ownerId: item.ownerId,
+        cardId: item.card.id,
+        cardName: item.card.name,
+        effectText: effectText(effect),
+        targetIds
+      });
+      applyEffect(game, effect, targetIds);
+      markDefeated(game);
+      if (finishWithSurvivor(game)) return game.events;
+    }
   }
   return game.events;
 }

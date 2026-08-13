@@ -9,7 +9,7 @@ Create a four-player card game for js13kGames 2026. The game must work offline w
 - The game package must be a ZIP file of 13,312 bytes or less.
 - The ZIP file must contain `index.html` at the root.
 - The game must work after extraction without external game assets.
-- The game must work in current Chrome and Firefox without console errors.
+- The game must work in current Chrome without console errors.
 - Online play is optional. Offline play must work without a network connection.
 - The category relay is a WebSocket service. It does not store game data.
 

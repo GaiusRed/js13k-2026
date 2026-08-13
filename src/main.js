@@ -1,35 +1,61 @@
-import { createGame } from './engine.js';
+import { advanceReveal, lockRound, selectLocalCard, startLocalMatch } from './match.js';
+import { startOnlineSession } from './online.js';
+import { createRenderer } from './render.js';
 
 export function resizeCanvas(canvas, scale = window.devicePixelRatio || 1) {
   canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
   canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
 }
 
-function draw(canvas, game) {
-  const context = canvas.getContext('2d');
-  const scale = canvas.width / canvas.clientWidth;
-  context.setTransform(scale, 0, 0, scale, 0, 0);
-  const { clientWidth: width, clientHeight: height } = canvas;
-  context.fillStyle = '#10152a';
-  context.fillRect(0, 0, width, height);
-  context.fillStyle = '#fff';
-  context.font = '20px sans-serif';
-  context.textAlign = 'center';
-  context.fillText('Rainbow Showdown', width / 2, 48);
-  context.fillText('Target Wheel preview', width / 2, height / 2);
-  context.font = '16px sans-serif';
-  context.fillText(`You: ${game.players[0].hand.map((card) => card.name).join(' · ')}`, width / 2, height - 40);
+export function onlineSettings(search) {
+  const relayUrl = new URLSearchParams(search).get('relay');
+  return relayUrl ? { relayUrl } : null;
 }
 
 if (typeof document !== 'undefined') {
   const canvas = document.querySelector('#game');
+  const relayInput = document.querySelector('#relay');
+  const onlineButton = document.querySelector('#online');
+  const offlineButton = document.querySelector('#offline');
+  onlineButton?.addEventListener('click', () => {
+    const relay = relayInput.value.trim();
+    if (relay) location.search = `?relay=${encodeURIComponent(relay)}`;
+  });
+  offlineButton?.addEventListener('click', () => { location.search = ''; });
   if (canvas) {
-    const game = createGame(Date.now(), ['human', 'bot', 'bot', 'bot']);
+    let match = startLocalMatch();
+    let connection = null;
+    let playerId = 0;
+    const settings = onlineSettings(location.search);
+    const isOnline = Boolean(settings);
+    if (settings) {
+      const clientId = crypto.randomUUID();
+      const beginOnline = () => startOnlineSession({
+        ...settings,
+        clientId,
+        onState: (game) => { match = { game, deadline: Date.now() + 5000, localPlayerId: playerId, status: '' }; },
+        onSeat: (seat) => { playerId = seat; match.localPlayerId = seat; },
+        onClose: () => { connection = null; match.status = 'Host left. Rejoining...'; beginOnline(); },
+        onEnd: (winners) => { match.status = `Winners: ${winners.map((id) => id + 1).join(', ')}`; },
+        onError: (message) => { match.status = message; }
+      }).then((session) => { connection = session; }).catch(() => {});
+      match.status = 'Waiting for players';
+      beginOnline();
+    }
+    const renderer = createRenderer(canvas);
+    renderer.onCardSelect((index) => {
+      const card = match.game.players[playerId].hand[index];
+      if (card && connection) connection.choose(playerId, card.id);
+      else if (card) selectLocalCard(match, card.id);
+    });
     const render = () => {
+      if (connection) connection.tick(Date.now());
+      if (match.activeEvent) advanceReveal(match);
+      if (!isOnline && !match.activeEvent && match.game.phase === 'select' && Date.now() >= match.deadline) lockRound(match);
       resizeCanvas(canvas);
-      draw(canvas, game);
+      renderer.draw(match);
     };
     addEventListener('resize', render);
-    render();
+    setInterval(render, 50);
   }
 }
