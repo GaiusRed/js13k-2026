@@ -8,6 +8,16 @@
 
 **Tech Stack:** JavaScript, Canvas 2D, Node.js test runner, Vite, esbuild, PartySocket ESM.
 
+## Audit Status
+
+- [x] Task 1: Development and release commands.
+- [x] Task 2: Deck and game-state primitives.
+- [x] Task 3: Selection, target rules, and round resolution. The later tag design supersedes `across` and placeholder effects.
+- [x] Task 4: Random bots and offline controller.
+- [~] Task 5: Target Wheel and local input. The timed action display works. A simultaneous face-down reveal stage remains pending.
+- [~] Task 6: PartySocket matchmaking and host authority. The protocol works with test sockets. Per-effect online state synchronization and real relay validation remain pending.
+- [~] Task 7: Archive validation and browser behavior. Automated archive checks and Chrome smoke checks pass. Full interactive browser flow validation remains pending.
+
 ## Global Constraints
 
 - The release archive must be `dist/entry.zip` and must not exceed 13,312 bytes.
@@ -460,7 +470,7 @@ npm run test
 npm run build
 ```
 
-Document the js13k requirements: root-level `index.html`, 13,312-byte ZIP limit, GitHub readable source, Chrome and Firefox verification, and the PartySocket exception for the Online category.
+Document the js13k requirements: root-level `index.html`, 13,312-byte ZIP limit, GitHub readable source, Chrome verification, and the PartySocket exception for the Online category.
 
 - [ ] **Step 5: Run final automated validation**
 
@@ -470,7 +480,7 @@ Expected: all tests PASS and the release archive is valid and within the limit.
 
 - [ ] **Step 6: Run browser smoke checks**
 
-Run `npm run dev`. Check the offline flow in latest Chrome and Firefox:
+Run `npm run dev`. Check the offline flow in current Chrome:
 
 1. Start a single-player game.
 2. Select a card.

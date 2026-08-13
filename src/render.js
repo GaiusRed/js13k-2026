@@ -1,0 +1,77 @@
+export function createRenderer(canvas) {
+  const context = canvas.getContext('2d');
+  let select = () => {};
+
+  function draw(match) {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const scale = canvas.width / width;
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+    context.fillStyle = '#10152a';
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = '#fff';
+    context.font = 'bold 16px sans-serif';
+    context.textAlign = 'center';
+    const localPlayerId = match.localPlayerId ?? 0;
+    const seats = [[90, height / 2, 'LEFT', (localPlayerId + 3) % 4], [width / 2, 90, 'ACROSS', (localPlayerId + 2) % 4], [width - 90, height / 2, 'RIGHT', (localPlayerId + 1) % 4], [width / 2, height - 110, 'YOU', localPlayerId]];
+    const positions = Object.fromEntries(seats.map(([x, y, , id]) => [id, [x, y]]));
+    const actions = match.revealFinished ? [] : match.activeEvent ? [match.activeEvent] : match.game.events ?? [];
+    for (const event of actions) {
+      const owner = positions[event.ownerId];
+      for (const targetId of event.targetIds ?? [event.targetId]) {
+        const target = positions[targetId];
+        if (!owner || !target) continue;
+        context.beginPath();
+        context.moveTo(...owner);
+        context.lineTo(...target);
+        context.stroke();
+      }
+    }
+    for (const [x, y, label, id] of seats) {
+      const player = match.game.players[id];
+      context.fillStyle = id ? '#22294a' : '#31543d';
+      context.fillRect(x - 65, y - 35, 130, 70);
+      context.fillStyle = '#fff';
+      context.fillText(label, x, y - 10);
+      context.font = '14px sans-serif';
+      context.fillText(`♥ ${player.life} · ${player.hand.length} cards`, x, y + 14);
+      context.fillText((player.tags ?? []).map((tag) => `${tag.name} ${tag.rounds}`).join(' '), x, y + 30);
+      if (id !== localPlayerId) {
+        context.fillStyle = '#8155a5';
+        context.fillRect(x + 46, y - 24, 14, 30);
+      }
+      context.font = 'bold 16px sans-serif';
+    }
+    if (match.activeEvent) {
+      const owner = positions[match.activeEvent.ownerId];
+      if (owner) context.fillText('ACTING', owner[0], owner[1] + 34);
+      for (const targetId of match.activeEvent.targetIds ?? [match.activeEvent.targetId]) {
+        const target = positions[targetId];
+        if (target) context.fillText('TARGET', target[0], target[1] + 34);
+      }
+      context.fillText(`${match.activeEvent.cardName}: ${match.activeEvent.effectText}`, width / 2, height / 2 - 72);
+    }
+    context.beginPath(); context.arc(width / 2, height / 2, 54, 0, Math.PI * 2); context.stroke();
+    context.fillText(match.activeEvent ? 'RESOLVING' : Math.max(0, (match.deadline - Date.now()) / 1000).toFixed(1), width / 2, height / 2 + 6);
+    if (match.status) context.fillText(match.status, width / 2, height / 2 + 82);
+    const hand = match.game.players[match.localPlayerId ?? 0].hand;
+    hand.forEach((card, index) => {
+      const x = width / 2 - hand.length * 40 + index * 80;
+      context.fillStyle = '#fff'; context.fillRect(x - 34, height - 62, 68, 48);
+      context.fillStyle = '#10152a'; context.font = '12px sans-serif'; context.fillText(card.name, x, height - 34);
+      if (card.id === match.game.players[localPlayerId].selected?.id) {
+        context.strokeStyle = '#ffdf4d';
+        context.lineWidth = 3;
+        context.strokeRect(x - 34, height - 62, 68, 48);
+      }
+    });
+  }
+
+  canvas.addEventListener('click', (event) => {
+    const hand = canvas.clientHeight - 70;
+    if (event.offsetY < hand) return;
+    select(Math.floor((event.offsetX - canvas.clientWidth / 2 + 160) / 80));
+  });
+
+  return { draw, onCardSelect(listener) { select = listener; } };
+}

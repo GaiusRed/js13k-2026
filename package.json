@@ -1,0 +1,14 @@
+{
+  "name": "js13k-2026-card-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test": "node --test",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "vite": "^7.0.0"
+  }
+}
