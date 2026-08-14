@@ -1,6 +1,7 @@
 export function createRenderer(canvas) {
   const context = canvas.getContext('2d');
   let select = () => {};
+  let firstCardLeft = 0;
 
   function selectionLabel(match) {
     if (!match.isOnline) return 'CHOOSE A CARD';
@@ -37,13 +38,16 @@ export function createRenderer(canvas) {
     }
     for (const [x, y, label, id] of seats) {
       const player = match.game.players[id];
+      const state = match.activeEvent?.state?.[id];
+      const life = state?.[0] ?? player.life;
+      const tags = state?.[1] ?? player.tags ?? [];
       context.fillStyle = id === localPlayerId ? '#31543d' : '#22294a';
       context.fillRect(x - 65, y - 35, 130, 70);
       context.fillStyle = '#fff';
       context.fillText(label, x, y - 10);
       context.font = '14px sans-serif';
-      context.fillText(`♥ ${player.life} · ${player.hand.length} cards`, x, y + 14);
-      context.fillText((player.tags ?? []).map((tag) => `${tag.name} ${tag.rounds}`).join(' '), x, y + 30);
+      context.fillText(`♥ ${life} · ${player.hand.length} cards`, x, y + 14);
+      context.fillText(tags.map((tag) => `${tag[0] ?? tag.name} ${tag[1] ?? tag.rounds}`).join(' '), x, y + 30);
       if (id !== localPlayerId) {
         context.fillStyle = '#8155a5';
         context.fillRect(x + 46, y - 24, 14, 30);
@@ -65,6 +69,7 @@ export function createRenderer(canvas) {
     context.fillText(`DECK ${match.game.deck?.length ?? 0}`, width / 2, height / 2 + 28);
     if (match.status) context.fillText(match.status, width / 2, height / 2 + 82);
     const hand = match.game.players[match.localPlayerId ?? 0].hand;
+    firstCardLeft = width / 2 - hand.length * 40 - 34;
     hand.forEach((card, index) => {
       const x = width / 2 - hand.length * 40 + index * 80;
       context.fillStyle = '#fff'; context.fillRect(x - 34, height - 62, 68, 48);
@@ -80,7 +85,7 @@ export function createRenderer(canvas) {
   canvas.addEventListener('click', (event) => {
     const hand = canvas.clientHeight - 70;
     if (event.offsetY < hand) return;
-    select(Math.floor((event.offsetX - canvas.clientWidth / 2 + 160) / 80));
+    select(Math.floor((event.offsetX - firstCardLeft) / 80));
   });
 
   return { draw, onCardSelect(listener) { select = listener; } };
