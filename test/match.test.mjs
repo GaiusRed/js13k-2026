@@ -48,10 +48,31 @@ test('shows one resolved card event at a time', () => {
   assert.notEqual(match.activeEvent, first);
 });
 
+test('keeps the first event when playback time predates the round start', () => {
+  const match = startLocalMatch(4);
+  lockRound(match);
+  const first = match.activeEvent;
+  advanceReveal(match, match.revealStart - 1);
+  assert.equal(match.activeEvent, first);
+  assert.equal(match.revealFinished, false);
+});
+
 test('ends the reveal after the final card action', () => {
   const match = startLocalMatch(4);
   lockRound(match);
   advanceReveal(match, match.revealStart + match.game.events.length * 700);
+  assert.equal(match.activeEvent, null);
+  assert.equal(match.revealFinished, true);
+});
+
+test('finishes playback when a round starts with one survivor', () => {
+  const match = startLocalMatch(4);
+  for (const player of match.game.players.slice(1)) {
+    player.life = 0;
+    player.alive = false;
+  }
+  lockRound(match);
+  assert.equal(match.game.phase, 'finished');
   assert.equal(match.activeEvent, null);
   assert.equal(match.revealFinished, true);
 });

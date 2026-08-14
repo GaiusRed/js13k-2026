@@ -70,6 +70,15 @@ test('labels the active source and target players', () => {
   assert.equal(drawing.labels.includes('TARGET'), true);
 });
 
+test('shows active-event player snapshots during playback', () => {
+  const drawing = context();
+  const canvas = { clientWidth: 800, clientHeight: 600, width: 800, height: 600, getContext: () => drawing, addEventListener() {} };
+  const players = Array.from({ length: 4 }, () => ({ life: 8, hand: [], tags: [] }));
+  createRenderer(canvas).draw({ activeEvent: { ownerId: 0, targetIds: [1], state: [[3, [['Marked', 2]]], [8, []], [8, []], [8, []]] }, game: { players, events: [] }, deadline: Date.now() + 5000 });
+  assert.equal(drawing.labels.includes('♥ 3 · 0 cards'), true);
+  assert.equal(drawing.labels.includes('Marked 2'), true);
+});
+
 test('does not overlap acting and target labels for a self-targeted event', () => {
   const drawing = context();
   const canvas = { clientWidth: 800, clientHeight: 600, width: 800, height: 600, getContext: () => drawing, addEventListener() {} };
@@ -138,8 +147,39 @@ test('reports the clicked local card index', () => {
   let click;
   const canvas = { clientWidth: 800, clientHeight: 600, width: 800, height: 600, getContext: () => drawing, addEventListener(type, listener) { if (type === 'click') click = listener; } };
   const renderer = createRenderer(canvas);
+  const players = Array.from({ length: 4 }, () => ({ life: 8, hand: [] }));
+  players[0].hand = Array.from({ length: 4 }, (_, id) => ({ id, name: 'Card' }));
+  renderer.draw({ game: { players, events: [] } });
   let selected = null;
   renderer.onCardSelect((index) => { selected = index; });
   click({ offsetX: 240, offsetY: 560 });
   assert.equal(selected, 0);
+});
+
+test('reports the first card when its left half is clicked', () => {
+  const drawing = context();
+  let click;
+  const canvas = { clientWidth: 800, clientHeight: 600, width: 800, height: 600, getContext: () => drawing, addEventListener(type, listener) { if (type === 'click') click = listener; } };
+  const renderer = createRenderer(canvas);
+  const players = Array.from({ length: 4 }, () => ({ life: 8, hand: [] }));
+  players[0].hand = Array.from({ length: 4 }, (_, id) => ({ id, name: 'Card' }));
+  renderer.draw({ game: { players, events: [] } });
+  let selected = null;
+  renderer.onCardSelect((index) => { selected = index; });
+  click({ offsetX: 220, offsetY: 560 });
+  assert.equal(selected, 0);
+});
+
+test('reports the second card when its left half is clicked', () => {
+  const drawing = context();
+  let click;
+  const canvas = { clientWidth: 800, clientHeight: 600, width: 800, height: 600, getContext: () => drawing, addEventListener(type, listener) { if (type === 'click') click = listener; } };
+  const renderer = createRenderer(canvas);
+  const players = Array.from({ length: 4 }, () => ({ life: 8, hand: [] }));
+  players[0].hand = Array.from({ length: 4 }, (_, id) => ({ id, name: 'Card' }));
+  renderer.draw({ game: { players, events: [] } });
+  let selected = null;
+  renderer.onCardSelect((index) => { selected = index; });
+  click({ offsetX: 300, offsetY: 560 });
+  assert.equal(selected, 1);
 });

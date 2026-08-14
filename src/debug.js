@@ -1,5 +1,6 @@
 // REMOVE BEFORE SUBMISSION: development-only gameplay diagnostics.
 globalThis.DEBUG ??= true;
+let sequence = 0;
 
 export function playerState(player) {
   return {
@@ -23,7 +24,5 @@ export function gameState(game) {
 }
 
 export function debugEvent(name, detail) {
-  console.groupCollapsed(`[RAINBOW DEBUG] ${name}`);
-  console.log(detail);
-  console.groupEnd();
+  console.log(`[RAINBOW DEBUG] ${JSON.stringify({ sequence: ++sequence, event: name, detail })}`);
 }

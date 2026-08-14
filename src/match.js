@@ -80,7 +80,7 @@ function cleanupRound(match, now) {
 
 export function advanceReveal(match, now = Date.now()) {
   const wasRevealing = !match.revealFinished;
-  const index = Math.floor((now - match.revealStart) / revealMs);
+  const index = Math.max(0, Math.floor((now - match.revealStart) / revealMs));
   match.activeEvent = match.game.events[index] ?? null;
   match.revealFinished = index >= match.game.events.length;
   syncPlayback(match);
@@ -105,7 +105,7 @@ export function lockRound(match) {
   resolveRound(game, Math.floor(random() * 0xffffffff));
   match.revealStart = Date.now();
   match.activeEvent = game.events[0] ?? null;
-  match.revealFinished = false;
+  match.revealFinished = !match.activeEvent;
   syncPlayback(match);
   match.revealed = game.players
     .filter((player) => player.selected)

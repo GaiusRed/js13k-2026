@@ -24,6 +24,15 @@ test('ends immediately when one survivor remains', () => {
   assert.deepEqual(game.winners, [0]);
 });
 
+test('ends as a draw when no survivors remain', () => {
+  const game = createGame(1, ['human', 'bot', 'bot', 'bot']);
+  game.players.forEach((player) => { player.life = 1; });
+  selectOnly(game, 0, 'Yellow');
+  resolveRound(game, 2);
+  assert.equal(game.phase, 'finished');
+  assert.deepEqual(game.winners, []);
+});
+
 test('awards shared victory for equal life totals after deck exhaustion', () => {
   const game = createGame(1, ['human', 'bot', 'bot', 'bot']);
   game.deck = [];

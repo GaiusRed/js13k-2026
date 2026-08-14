@@ -149,9 +149,9 @@ function markDefeated(game) {
 
 function finishWithSurvivor(game) {
   const alive = game.players.filter((player) => player.alive);
-  if (alive.length === 1) {
+  if (alive.length < 2) {
     game.phase = 'finished';
-    game.winners = [alive[0].id];
+    game.winners = alive.map((player) => player.id);
     if (DEBUG) debugEvent('LAST SURVIVOR', gameState(game));
     return true;
   }
@@ -212,6 +212,7 @@ export function resolveRound(game, tieSeed) {
       });
       targetIds.forEach((targetId) => applyAction(game, effect, item.ownerId, targetId));
       markDefeated(game);
+      game.events.at(-1).state = game.players.map((player) => [player.life, player.tags.map((tag) => [tag.name, tag.rounds])]);
       if (DEBUG) debugEvent('EFFECT RESOLVED', {
         ownerId: item.ownerId,
         card: item.card.name,
