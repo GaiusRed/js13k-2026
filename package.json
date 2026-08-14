@@ -8,6 +8,7 @@
     "build": "node scripts/build.mjs"
   },
   "devDependencies": {
+    "@gfx/zopfli": "^1.0.15",
     "esbuild": "^0.25.0",
     "vite": "^7.0.0"
   }

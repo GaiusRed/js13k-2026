@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { deflateRawSync } from 'node:zlib';
+import { deflateAsync } from '@gfx/zopfli';
 import { build } from 'esbuild';
 
 const limit = 13312;
@@ -25,10 +25,15 @@ export function validateEntry(names, bytes) {
   return errors;
 }
 
-function zipEntry(name, content) {
+export async function compressRaw(content) {
+  const compressed = await deflateAsync(content, { numiterations: 15 });
+  return Buffer.from(compressed);
+}
+
+async function zipEntry(name, content) {
   const nameBytes = Buffer.from(name);
   const source = Buffer.from(content);
-  const compressed = deflateRawSync(source, { level: 9 });
+  const compressed = await compressRaw(source);
   let checksum = 0xffffffff;
   for (const byte of source) {
     checksum = crcTable[(checksum ^ byte) & 255] ^ (checksum >>> 8);
@@ -97,7 +102,7 @@ async function main() {
   const entry = html
     .replace(/\s*<link rel="stylesheet" href="\/src\/style.css" \/>/, `<style>${css}</style>`)
     .replace(/\s*<script type="module" src="\/src\/main.js"><\/script>/, `<script>${script}</script>`);
-  const archive = zipEntry('index.html', entry);
+  const archive = await zipEntry('index.html', entry);
   const errors = validateEntry(['index.html'], archive.length);
 
   if (errors.length) {

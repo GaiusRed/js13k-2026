@@ -64,8 +64,8 @@ The test suite builds the archive and checks that it contains only root-level `i
 
 ## Release evidence
 
-- Automated tests: 60 passing.
-- Archive size: 5,235 bytes.
+- Automated tests: 83 passing.
+- Archive size: 6,752 bytes.
 - Browser smoke test: Chrome canvas and mode controls loaded with no console errors.
 
 For the Online category, configure the relay URL provided by the js13k submission page. The game imports the allowed hosted PartySocket helper only for multiplayer.
