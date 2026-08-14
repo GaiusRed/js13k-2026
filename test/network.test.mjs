@@ -53,6 +53,23 @@ test('the host locks an online round at the deadline', () => {
   assert.equal(host.game().players.some((player) => player.selected), true);
 });
 
+test('the host gives online players 30 seconds to choose', () => {
+  const host = createHost('host', () => {}, 7);
+  ['host', 'one', 'two', 'three'].forEach((clientId) => host.receive({ type: 'queue', clientId }));
+  assert.equal(host.tick(Date.now() + 29000), false);
+  assert.equal(host.tick(Infinity), true);
+});
+
+test('the host resolves immediately when every living player is ready', () => {
+  const messages = [];
+  const host = createHost('host', (message) => messages.push(message), 7);
+  ['host', 'one', 'two', 'three'].forEach((clientId) => host.receive({ type: 'queue', clientId }));
+  host.game().players.forEach((player) => host.receive({
+    type: 'choice', playerId: player.id, cardId: player.hand[0].id
+  }));
+  assert.equal(decodeMessage(messages.at(-1)).state.phase, 'resolve');
+});
+
 test('the host broadcasts each active resolution event', () => {
   const messages = [];
   const host = createHost('host', (message) => messages.push(message), 7);

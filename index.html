@@ -7,12 +7,12 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <div class="controls">
-      <button id="offline" type="button">Offline</button>
-      <input id="relay" aria-label="Relay URL" placeholder="wss://relay" />
-      <button id="online" type="button">Multiplayer</button>
-    </div>
-    <canvas id="game" aria-label="Rainbow Showdown card game"></canvas>
+    <main>
+      <section class="screen" data-screen="title"><div class="panel"><p class="eyebrow">NEON NIGHT</p><h1>RAINBOW SHOWDOWN</h1><button class="action primary" data-action="open-mode">PLAY</button><button class="link" data-action="open-help">HOW TO PLAY</button></div></section>
+      <section class="screen" data-screen="mode" hidden><div class="panel"><p class="eyebrow">SELECT A MODE</p><h2>CHOOSE YOUR BATTLE</h2><button class="mode-card" data-action="start-solo"><strong>SOLO</strong><span>VS BOTS</span></button><button class="mode-card" disabled aria-disabled="true"><strong>ONLINE</strong><span>COMING SOON</span></button><button class="link" data-action="main-menu">BACK</button></div></section>
+      <section class="screen" data-screen="help" hidden><div class="panel"><p class="eyebrow">HOW TO PLAY</p><h2>CHOOSE. REVEAL. SURVIVE.</h2><p>Choose one card. Bots choose immediately. The round resolves after your choice.</p><button class="action primary" data-action="main-menu">MAIN MENU</button></div></section>
+      <section class="screen match-screen" data-screen="match" hidden><button class="link menu" data-action="main-menu">MAIN MENU</button><canvas id="game" aria-label="Rainbow Showdown card game"></canvas><div class="result-overlay" data-result-dialog hidden role="dialog" aria-modal="true" aria-labelledby="result-heading"><div class="panel result-panel"><p class="eyebrow">MATCH COMPLETE</p><h2 id="result-heading" data-result-heading>VICTORY</h2><p data-result-summary></p><button class="action primary" data-action="replay">PLAY AGAIN</button><button class="link" data-action="main-menu">MAIN MENU</button></div></div></section>
+    </main>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

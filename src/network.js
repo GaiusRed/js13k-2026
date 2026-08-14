@@ -1,7 +1,9 @@
 const partySocketUrl = 'https://play.js13kgames.com/2026/online/partysocket.js';
 import { createGame, selectCard } from './engine.js';
-import { advanceReveal, lockRound } from './match.js';
+import { advanceReveal, allLivingPlayersReady, lockRound } from './match.js';
 import { createRandom } from './random.js';
+
+export const onlineRoundMs = 30000;
 
 export function encodeChoice(playerId, cardId) {
   return `c,${playerId},${cardId}`;
@@ -31,10 +33,12 @@ export function createHost(hostId, send, seed = Date.now()) {
   const players = [];
   let game = null;
   let match = null;
+  const publishRoundState = () => send(game.phase === 'finished' ? `x,${game.winners.join('.')}` : encodeState(game));
   return {
     receive(message) {
       if (message.type === 'choice' && game && selectCard(game, message.playerId, message.cardId)) {
-        send(encodeState(game));
+        if (allLivingPlayersReady(game)) lockRound(match);
+        publishRoundState();
         return;
       }
       if (message.type !== 'queue' || players.length === 4 || players.includes(message.clientId)) return;
@@ -43,7 +47,7 @@ export function createHost(hostId, send, seed = Date.now()) {
       send(`j,${hostId},${playerId},${message.clientId}`);
       if (players.length === 4) {
         game = createGame(seed, ['human', 'human', 'human', 'human']);
-        match = { game, random: createRandom(seed ^ 0x9e3779b9), deadline: Date.now() + 5000, round: 1 };
+        match = { game, random: createRandom(seed ^ 0x9e3779b9), deadline: Date.now() + onlineRoundMs, round: 1, roundMs: onlineRoundMs };
         send(encodeState(game));
       }
     },
@@ -66,7 +70,7 @@ export function createHost(hostId, send, seed = Date.now()) {
       }
       if (!match || now < match.deadline || game.phase !== 'select') return false;
       lockRound(match);
-      send(game.phase === 'finished' ? `x,${game.winners.join('.')}` : encodeState(game));
+      publishRoundState();
       return true;
     },
     publish(state) {
