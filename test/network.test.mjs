@@ -49,8 +49,31 @@ test('the host locks an online round at the deadline', () => {
   const host = createHost('host', (message) => messages.push(message), 7);
   ['host', 'one', 'two', 'three'].forEach((clientId) => host.receive({ type: 'queue', clientId }));
   assert.equal(host.tick(Infinity), true);
-  assert.equal(decodeMessage(messages.at(-1)).state.phase, 'select');
-  assert.equal(host.game().players.every((player) => player.selected === null), true);
+  assert.equal(decodeMessage(messages.at(-1)).state.phase, 'resolve');
+  assert.equal(host.game().players.some((player) => player.selected), true);
+});
+
+test('the host broadcasts each active resolution event', () => {
+  const messages = [];
+  const host = createHost('host', (message) => messages.push(message), 7);
+  ['host', 'one', 'two', 'three'].forEach((clientId) => host.receive({ type: 'queue', clientId }));
+  host.tick(Infinity);
+  assert.equal(host.tick(Date.now() + 800), true);
+  const state = decodeMessage(messages.at(-1)).state;
+  assert.ok(state.activeEvent);
+  assert.equal(state.revealFinished, false);
+});
+
+test('the host broadcasts cleanup after the final resolution event', () => {
+  const messages = [];
+  const host = createHost('host', (message) => messages.push(message), 7);
+  ['host', 'one', 'two', 'three'].forEach((clientId) => host.receive({ type: 'queue', clientId }));
+  host.game().players.forEach((player) => { player.life = 100; });
+  host.tick(Infinity);
+  assert.equal(host.tick(Infinity), true);
+  const state = decodeMessage(messages.at(-1)).state;
+  assert.equal(state.phase, 'select');
+  assert.equal(state.players.every((player) => player.selected === null), true);
 });
 
 test('the host sends an end message after a winning online round', () => {

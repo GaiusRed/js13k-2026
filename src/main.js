@@ -33,7 +33,17 @@ if (typeof document !== 'undefined') {
       const beginOnline = () => startOnlineSession({
         ...settings,
         clientId,
-        onState: (game) => { match = { game, deadline: Date.now() + 5000, localPlayerId: playerId, status: '' }; },
+        onState: (game) => {
+          match = {
+            game,
+            deadline: Date.now() + 5000,
+            localPlayerId: playerId,
+            status: '',
+            activeEvent: game.activeEvent ?? null,
+            revealStart: game.revealStart,
+            revealFinished: game.revealFinished ?? false
+          };
+        },
         onSeat: (seat) => { playerId = seat; match.localPlayerId = seat; },
         onClose: () => { connection = null; match.status = 'Host left. Rejoining...'; beginOnline(); },
         onEnd: (winners) => { match.status = `Winners: ${winners.map((id) => id + 1).join(', ')}`; },
@@ -50,7 +60,7 @@ if (typeof document !== 'undefined') {
     });
     const render = () => {
       if (connection) connection.tick(Date.now());
-      if (match.activeEvent) advanceReveal(match);
+      if (!isOnline && match.activeEvent) advanceReveal(match);
       if (!isOnline && !match.activeEvent && match.game.phase === 'select' && Date.now() >= match.deadline) lockRound(match);
       resizeCanvas(canvas);
       renderer.draw(match);

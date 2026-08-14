@@ -78,9 +78,19 @@ async function main() {
       entryPoints: ['src/main.js'],
       bundle: true,
       minify: true,
+      drop: ['console'],
       write: false,
       format: 'iife',
-      target: 'es2020'
+      target: 'es2020',
+      define: { DEBUG: 'false' },
+      plugins: [{
+        name: 'remove-development-diagnostics',
+        setup(context) {
+          context.onLoad({ filter: /src[\\/]debug\.js$/ }, () => ({
+            contents: 'export const playerState=()=>{};export const gameState=()=>{};export const debugEvent=()=>{};'
+          }));
+        }
+      }]
     })
   ]);
   const script = result.outputFiles[0].text;

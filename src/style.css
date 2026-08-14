@@ -1,6 +1,1 @@
-* { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; background: #10152a; }
-body { min-height: 100vh; display: grid; place-items: center; }
-.controls { position: fixed; z-index: 1; top: 10px; left: 10px; display: flex; gap: 6px; }
-button, input { border: 0; border-radius: 5px; padding: 7px; font: 12px sans-serif; }
-canvas { width: min(100vw, 960px); height: min(100vh, 720px); touch-action: manipulation; }
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#10152a}body{min-height:100vh;display:grid;place-items:center}.controls{position:fixed;z-index:1;top:10px;left:10px;display:flex;gap:6px}button,input{border:0;border-radius:5px;padding:7px;font:12px sans-serif}canvas{width:min(100vw,960px);height:min(100vh,720px);touch-action:manipulation}
