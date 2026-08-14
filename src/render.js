@@ -13,7 +13,7 @@ export function createRenderer(canvas) {
     context.font = 'bold 16px sans-serif';
     context.textAlign = 'center';
     const localPlayerId = match.localPlayerId ?? 0;
-    const seats = [[90, height / 2, 'LEFT', (localPlayerId + 3) % 4], [width / 2, 90, 'ACROSS', (localPlayerId + 2) % 4], [width - 90, height / 2, 'RIGHT', (localPlayerId + 1) % 4], [width / 2, height - 110, 'YOU', localPlayerId]];
+    const seats = [[90, height / 2, 'LEFT', (localPlayerId + 3) % 4], [width / 2, 90, 'OPPONENT', (localPlayerId + 2) % 4], [width - 90, height / 2, 'RIGHT', (localPlayerId + 1) % 4], [width / 2, height - 110, 'YOU', localPlayerId]];
     const positions = Object.fromEntries(seats.map(([x, y, , id]) => [id, [x, y]]));
     const actions = match.revealFinished ? [] : match.activeEvent ? [match.activeEvent] : match.game.events ?? [];
     for (const event of actions) {
@@ -29,7 +29,7 @@ export function createRenderer(canvas) {
     }
     for (const [x, y, label, id] of seats) {
       const player = match.game.players[id];
-      context.fillStyle = id ? '#22294a' : '#31543d';
+      context.fillStyle = id === localPlayerId ? '#31543d' : '#22294a';
       context.fillRect(x - 65, y - 35, 130, 70);
       context.fillStyle = '#fff';
       context.fillText(label, x, y - 10);
@@ -44,15 +44,17 @@ export function createRenderer(canvas) {
     }
     if (match.activeEvent) {
       const owner = positions[match.activeEvent.ownerId];
-      if (owner) context.fillText('ACTING', owner[0], owner[1] + 34);
+      if (owner) context.fillText('ACTING', owner[0], owner[1] - 48);
       for (const targetId of match.activeEvent.targetIds ?? [match.activeEvent.targetId]) {
+        if (targetId === match.activeEvent.ownerId) continue;
         const target = positions[targetId];
-        if (target) context.fillText('TARGET', target[0], target[1] + 34);
+        if (target) context.fillText('TARGET', target[0], target[1] - 48);
       }
       context.fillText(`${match.activeEvent.cardName}: ${match.activeEvent.effectText}`, width / 2, height / 2 - 72);
     }
     context.beginPath(); context.arc(width / 2, height / 2, 54, 0, Math.PI * 2); context.stroke();
     context.fillText(match.activeEvent ? 'RESOLVING' : Math.max(0, (match.deadline - Date.now()) / 1000).toFixed(1), width / 2, height / 2 + 6);
+    context.fillText(`DECK ${match.game.deck?.length ?? 0}`, width / 2, height / 2 + 28);
     if (match.status) context.fillText(match.status, width / 2, height / 2 + 82);
     const hand = match.game.players[match.localPlayerId ?? 0].hand;
     hand.forEach((card, index) => {

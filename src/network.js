@@ -52,7 +52,16 @@ export function createHost(hostId, send, seed = Date.now()) {
     game() { return game; },
     tick(now = Date.now()) {
       if (match?.activeEvent) {
+        const previousEvent = match.activeEvent;
         advanceReveal(match, now);
+        if (match.revealFinished) {
+          send(game.phase === 'finished' ? `x,${game.winners.join('.')}` : encodeState(game));
+          return true;
+        }
+        if (match.activeEvent !== previousEvent) {
+          send(encodeState(game));
+          return true;
+        }
         return false;
       }
       if (!match || now < match.deadline || game.phase !== 'select') return false;

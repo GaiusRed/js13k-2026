@@ -4,18 +4,21 @@ import { createRenderer } from '../src/render.js';
 
 function context() {
   const labels = [];
+  const entries = [];
   return {
     labels,
+    entries,
     setTransform() {}, fillRect() {}, strokeRect() {}, beginPath() {}, arc() {}, fill() {}, stroke() {}, moveTo() {}, lineTo() {},
-    fillText(text) { labels.push(text); }
+    fillText(text, x, y) { labels.push(text); entries.push({ text, x, y }); }
   };
 }
 
-test('labels the Target Wheel relationships', () => {
+test('labels the Target Wheel without an across target', () => {
   const drawing = context();
   const canvas = { clientWidth: 800, clientHeight: 600, width: 800, height: 600, getContext: () => drawing, addEventListener() {} };
-  createRenderer(canvas).draw({ game: { players: [{ life: 8, hand: [] }, { life: 8, hand: [] }, { life: 8, hand: [] }, { life: 8, hand: [] }] }, deadline: Date.now() + 5000 });
-  assert.deepEqual(['LEFT', 'ACROSS', 'RIGHT', 'YOU'].every((label) => drawing.labels.includes(label)), true);
+  createRenderer(canvas).draw({ game: { deck: [{ id: 1 }], players: [{ life: 8, hand: [] }, { life: 8, hand: [] }, { life: 8, hand: [] }, { life: 8, hand: [] }] }, deadline: Date.now() + 5000 });
+  assert.deepEqual(['LEFT', 'OPPONENT', 'RIGHT', 'YOU', 'DECK 1'].every((label) => drawing.labels.includes(label)), true);
+  assert.equal(drawing.labels.includes('ACROSS'), false);
 });
 
 test('draws a target line for revealed card events', () => {
@@ -36,12 +39,40 @@ test('shows the assigned online player hand', () => {
   assert.equal(drawing.labels.includes('Online Card'), true);
 });
 
+test('uses the local-player color for an online player in any seat', () => {
+  const drawing = context();
+  const boxes = [];
+  drawing.fillRect = (x, y) => boxes.push({ x, y, color: drawing.fillStyle });
+  const canvas = { clientWidth: 800, clientHeight: 600, width: 800, height: 600, getContext: () => drawing, addEventListener() {} };
+  createRenderer(canvas).draw({ localPlayerId: 2, game: { players: Array.from({ length: 4 }, () => ({ life: 8, hand: [] })), events: [] }, deadline: Date.now() + 5000 });
+  assert.equal(boxes.some((box) => box.x === 335 && box.y === 455 && box.color === '#31543d'), true);
+});
+
 test('labels the active source and target players', () => {
   const drawing = context();
   const canvas = { clientWidth: 800, clientHeight: 600, width: 800, height: 600, getContext: () => drawing, addEventListener() {} };
   createRenderer(canvas).draw({ activeEvent: { ownerId: 0, targetIds: [1], cardId: 3 }, game: { players: Array.from({ length: 4 }, () => ({ life: 8, hand: [] })), events: [] }, deadline: Date.now() + 5000 });
   assert.equal(drawing.labels.includes('ACTING'), true);
   assert.equal(drawing.labels.includes('TARGET'), true);
+});
+
+test('does not overlap acting and target labels for a self-targeted event', () => {
+  const drawing = context();
+  const canvas = { clientWidth: 800, clientHeight: 600, width: 800, height: 600, getContext: () => drawing, addEventListener() {} };
+  createRenderer(canvas).draw({ activeEvent: { ownerId: 0, targetIds: [0], cardId: 3 }, game: { players: Array.from({ length: 4 }, () => ({ life: 8, hand: [] })), events: [] }, deadline: Date.now() + 5000 });
+  assert.equal(drawing.labels.includes('ACTING'), true);
+  assert.equal(drawing.labels.includes('TARGET'), false);
+});
+
+test('draws action labels away from player tags', () => {
+  const drawing = context();
+  const players = Array.from({ length: 4 }, () => ({ life: 8, hand: [], tags: [] }));
+  players[0].tags = [{ name: 'Infused', rounds: 2 }];
+  const canvas = { clientWidth: 800, clientHeight: 600, width: 800, height: 600, getContext: () => drawing, addEventListener() {} };
+  createRenderer(canvas).draw({ activeEvent: { ownerId: 0, targetIds: [1], cardId: 3 }, game: { players, events: [] }, deadline: Date.now() + 5000 });
+  const acting = drawing.entries.find((entry) => entry.text === 'ACTING');
+  const tag = drawing.entries.find((entry) => entry.text === 'Infused 2');
+  assert.ok(Math.abs(acting.y - tag.y) >= 20);
 });
 
 test('shows the current card effect text', () => {

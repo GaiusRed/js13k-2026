@@ -2,6 +2,12 @@
 
 A four-player card game for js13kGames 2026.
 
+## Rules
+
+[docs/ComprehensiveRules.md](docs/ComprehensiveRules.md) and [docs/CardList.md](docs/CardList.md) are the authoritative gameplay rules.
+
+Offline mode uses one local player and three random bots. Online mode uses public four-player matchmaking with a host-authoritative match state.
+
 ## Quickstart
 
 Install the development tools:
@@ -58,8 +64,8 @@ The test suite builds the archive and checks that it contains only root-level `i
 
 ## Release evidence
 
-- Automated tests: 52 passing.
-- Archive size: 4,707 bytes.
+- Automated tests: 60 passing.
+- Archive size: 5,235 bytes.
 - Browser smoke test: Chrome canvas and mode controls loaded with no console errors.
 
 For the Online category, configure the relay URL provided by the js13k submission page. The game imports the allowed hosted PartySocket helper only for multiplayer.
