@@ -13,6 +13,20 @@ function context() {
   };
 }
 
+test('shows a prompt instead of a countdown for solo selection', () => {
+  const drawing = context();
+  const canvas = { clientWidth: 800, clientHeight: 600, width: 800, height: 600, getContext: () => drawing, addEventListener() {} };
+  createRenderer(canvas).draw({ isOnline: false, game: { players: Array.from({ length: 4 }, () => ({ alive: true, life: 8, hand: [] })), events: [] }, deadline: null });
+  assert.equal(drawing.labels.includes('CHOOSE A CARD'), true);
+});
+
+test('shows online readiness and a countdown', () => {
+  const drawing = context();
+  const canvas = { clientWidth: 800, clientHeight: 600, width: 800, height: 600, getContext: () => drawing, addEventListener() {} };
+  createRenderer(canvas).draw({ isOnline: true, game: { players: [{ alive: true, selected: {}, life: 8, hand: [] }, { alive: true, selected: null, life: 8, hand: [] }, { alive: false, selected: null, life: 0, hand: [] }, { alive: true, selected: {}, life: 8, hand: [] }], events: [] }, deadline: Date.now() + 30000 });
+  assert.equal(drawing.labels.some((label) => label.startsWith('READY 2/3')), true);
+});
+
 test('labels the Target Wheel without an across target', () => {
   const drawing = context();
   const canvas = { clientWidth: 800, clientHeight: 600, width: 800, height: 600, getContext: () => drawing, addEventListener() {} };

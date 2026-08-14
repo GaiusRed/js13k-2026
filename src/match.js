@@ -3,8 +3,8 @@ import { debugEvent, gameState } from './debug.js';
 import { createGame, drawOnePerSurvivor, finishIfNoCards, resolveRound, selectCard, tickTags } from './engine.js';
 import { createRandom } from './random.js';
 
-const roundMs = 5000;
 const revealMs = 700;
+const botRoundDelayMs = 2000;
 
 function syncPlayback(match) {
   match.game.activeEvent = match.activeEvent;
@@ -14,17 +14,34 @@ function syncPlayback(match) {
 
 export function startLocalMatch(seed = Date.now()) {
   const game = createGame(seed, ['human', 'bot', 'bot', 'bot']);
-  return {
+  const match = {
     game,
     random: createRandom(seed ^ 0x9e3779b9),
-    deadline: Date.now() + roundMs,
+    deadline: null,
+    botRoundDeadline: null,
     round: 1
   };
+  prepareLocalRound(match);
+  return match;
 }
 
 export function selectLocalCard(match, cardId) {
   if (match.activeEvent) return false;
-  return selectCard(match.game, 0, cardId);
+  const selected = selectCard(match.game, 0, cardId);
+  if (selected && allLivingPlayersReady(match.game)) lockRound(match);
+  return selected;
+}
+
+export function allLivingPlayersReady(game) {
+  return game.players.every((player) => !player.alive || player.selected);
+}
+
+export function prepareLocalRound(match) {
+  for (const player of match.game.players) {
+    if (player.kind !== 'bot' || !player.alive || player.selected) continue;
+    const cardId = chooseRandomCard(match.game, player.id, match.random);
+    selectCard(match.game, player.id, cardId);
+  }
 }
 
 function discardSelections(match) {
@@ -46,8 +63,17 @@ function cleanupRound(match, now) {
   drawOnePerSurvivor(game);
   if (finishIfNoCards(game)) return;
   match.round += 1;
-  match.deadline = now + roundMs;
   game.phase = 'select';
+  if (match.roundMs) match.deadline = now + match.roundMs;
+  else {
+    prepareLocalRound(match);
+    match.deadline = null;
+    if (!game.players[0].alive) {
+      match.botRoundDeadline = now + botRoundDelayMs;
+      syncPlayback(match);
+      return;
+    }
+  }
   syncPlayback(match);
   if (DEBUG) debugEvent('NEXT ROUND READY', { round: match.round, deadline: match.deadline, state: gameState(game) });
 }

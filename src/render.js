@@ -2,6 +2,14 @@ export function createRenderer(canvas) {
   const context = canvas.getContext('2d');
   let select = () => {};
 
+  function selectionLabel(match) {
+    if (!match.isOnline) return 'CHOOSE A CARD';
+    const living = match.game.players.filter((player) => player.alive).length;
+    const ready = match.game.players.filter((player) => player.alive && player.selected).length;
+    const seconds = Math.max(0, (match.deadline - Date.now()) / 1000).toFixed(1);
+    return `READY ${ready}/${living} · ${seconds}`;
+  }
+
   function draw(match) {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
@@ -53,7 +61,7 @@ export function createRenderer(canvas) {
       context.fillText(`${match.activeEvent.cardName}: ${match.activeEvent.effectText}`, width / 2, height / 2 - 72);
     }
     context.beginPath(); context.arc(width / 2, height / 2, 54, 0, Math.PI * 2); context.stroke();
-    context.fillText(match.activeEvent ? 'RESOLVING' : Math.max(0, (match.deadline - Date.now()) / 1000).toFixed(1), width / 2, height / 2 + 6);
+    context.fillText(match.activeEvent ? 'RESOLVING' : selectionLabel(match), width / 2, height / 2 + 6);
     context.fillText(`DECK ${match.game.deck?.length ?? 0}`, width / 2, height / 2 + 28);
     if (match.status) context.fillText(match.status, width / 2, height / 2 + 82);
     const hand = match.game.players[match.localPlayerId ?? 0].hand;
